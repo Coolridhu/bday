@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Riii’s Birthday Invitation</title>
+<meta name="claude:search" content="An interactive 3D birthday invitation for Riii. Open a cream envelope to see the party details, then scroll to a pink disco ball finale. Coquette style with bows, pearls, roses and butterflies.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#7c3f55;--rose:#d9799a;--blush:#f6c9d5;--cream:#fff6ee;--gold:#c9a46a;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit;margin:0}
+body{font:300 17px/1.6 Jost,system-ui,sans-serif;color:var(--ink);background:#fbe3e6;overflow-x:hidden;text-align:center}
+body.locked{overflow:hidden;height:100vh}
+.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at 25% 15%,#fffaf3,#fbe3e6 55%,#f2c4d1)}
+#night{background:radial-gradient(circle at 50% 30%,#d9819f,#a94f76 55%,#63294a);opacity:0}
+canvas{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+section{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:5vh 20px;transition:opacity 1s}
+#intro{justify-content:space-between}
+h1,h2,.script{font-family:'Great Vibes',cursive;font-weight:400;line-height:1.2}
+h1{font-size:clamp(2.2rem,6vw,3.8rem)}
+button{font:500 .85rem Jost,sans-serif;letter-spacing:.14em;color:#fff;background:linear-gradient(120deg,#e28ba9,#cf6f92,#c9a46a);border:1px solid #fff8;border-radius:40px;padding:17px 30px;box-shadow:0 10px 28px #c2587e55;cursor:pointer;transition:transform .3s,box-shadow .3s}
+button:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 16px 36px #c2587e77}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#invite,#party{display:none}
+.open #invite,.open #party{display:flex}
+#invite{justify-content:center;opacity:0}
+.card{width:min(560px,100%);padding:44px 28px;border-radius:280px 280px 28px 28px;background:#fff9f4b8;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #fff;box-shadow:0 30px 70px #b9566f40,inset 0 0 0 9px #ffffff55,inset 0 0 0 10px #c9a46a88;transition:transform .2s}
+.card p{margin:14px auto;max-width:36ch}
+.card .you{padding-top:40px;letter-spacing:.3em;font-size:.95rem}
+h2{font-size:clamp(3.2rem,11vw,5.2rem);color:#b95579}
+dl{display:grid;gap:10px;margin-top:22px}
+dl div{border-top:1px solid #c9a46a66;padding-top:10px}
+dt{font-family:'Great Vibes';font-size:1.7rem;color:var(--rose)}
+dd{font-weight:500}
+.hint{margin-top:28px;font-size:.95rem}
+#party{justify-content:flex-end;min-height:125vh;min-height:125svh;color:#fff8f3;padding-bottom:9vh;text-shadow:0 2px 18px #5a1d3e}
+#party h2{color:#fff;font-size:clamp(2.4rem,7vw,4.6rem);max-width:15ch}
+#party p{font-size:1.25rem;margin:18px 0 24px}
+.bit{position:fixed;pointer-events:none;z-index:9;left:0;top:0}
+#cur{width:14px;height:14px;border-radius:50%;background:radial-gradient(#fff,#e28ba9);box-shadow:0 0 12px 3px #f08fb0;display:none}
+@media(pointer:fine){.fine,.fine button{cursor:none}.fine #cur{display:block}}
+/* shown only without WebGL */
+.fallback{display:none;font-size:6rem}.no3d .fallback{display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body class="locked">
+<div class="bg"></div><div class="bg" id="night"></div>
+<canvas id="c" aria-hidden="true"></canvas>
+<div class="bit" id="cur"></div>
+<main>
+<section id="intro">
+  <h1>A Little Invitation Just for You...</h1>
+  <div class="fallback" aria-hidden="true">💌🎀</div>
+  <button id="openBtn">OPEN YOUR INVITATION</button>
+</section>
+<section id="invite">
+  <div class="card">
+    <p class="you">YOU’RE INVITED!</p>
+    <h2>RIII’S BIRTHDAY</h2>
+    <p>“Another year older, another reason to celebrate! Come join me for an afternoon filled with laughter, love, memories and lots of fun.”</p>
+    <dl>
+      <div><dt>Date</dt><dd>5th January 2027</dd></div>
+      <div><dt>Time</dt><dd>2 PM onwards</dd></div>
+      <div><dt>Venue</dt><dd>Wild Sage Cafe, Mohali</dd></div>
+    </dl>
+  </div>
+  <p class="hint">Scroll down, there’s one more surprise ✨</p>
+</section>
+<section id="party">
+  <div class="fallback" aria-hidden="true">🪩</div>
+  <h2>GOOD VIBES, GREAT FRIENDS &amp; BIRTHDAY MAGIC!</h2>
+  <p>Can’t wait to celebrate with you! 💗</p>
+  <button id="cheer">THROW CONFETTI</button>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),R=Math.random,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const body=document.body;
+function tw(o,p,d=1,delay=0){
+  if(window.gsap&&!calm)gsap.to(o,{...p,duration:d,delay,ease:'power2.inOut'});
+  else Object.assign(o,p);
+}
+/* cursor, trail, confetti */
+function bit(x,y,ch,dx,dy,ms,size){
+  if(calm||!document.body.animate)return;
+  const e=document.createElement('span');e.className='bit';e.textContent=ch;e.style.fontSize=size+'px';
+  e.style.color=['#e2789d','#fff','#c9a46a','#f4a9c0'][R()*4|0];body.append(e);
+  e.animate([{transform:`translate(${x}px,${y}px)`,opacity:1},{transform:`translate(${x+dx}px,${y+dy}px) rotate(${R()*400}deg)`,opacity:0}],{duration:ms,easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish=()=>e.remove();
+}
+function burst(x,y,n=24){for(let i=0;i<n;i++)bit(x,y,['♥','●','✦','▮'][i%4],(R()-.5)*320,(R()-.6)*300,900+R()*900,10+R()*16)}
+let mx=0,my=0,last=0;
+addEventListener('pointermove',e=>{
+  mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;
+  if(e.pointerType==='mouse'&&!calm){
+    body.classList.add('fine');$('#cur').style.transform=`translate(${e.clientX-7}px,${e.clientY-7}px)`;
+    if(e.timeStamp-last>50){last=e.timeStamp;bit(e.clientX,e.clientY,'✦',(R()-.5)*30,20+R()*20,700,9+R()*7)}
+  }
+});
+addEventListener('click',e=>{if(e.target.closest('button,.card'))burst(e.clientX||innerWidth/2,e.clientY||innerHeight/2)});
+
+let opened=false,openScene=done=>done();
+function open(){
+  if(opened)return;opened=true;$('#openBtn').disabled=true;
+  openScene(()=>{
+    const intro=$('#intro'),inv=$('#invite');intro.style.opacity=0;
+    setTimeout(()=>{
+      intro.style.display='none';body.classList.add('open');body.classList.remove('locked');scrollTo(0,0);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>inv.style.opacity=1));
+    },calm?0:900);
+  });
+}
+$('#openBtn').onclick=open;
+$('#cheer').onclick=()=>burst(innerWidth/2,innerHeight*.6,50);
+const progress=()=>opened&&body.classList.contains('open')?Math.min(1,Math.max(0,1-$('#party').getBoundingClientRect().top/innerHeight)):0;
+addEventListener('scroll',()=>$('#night').style.opacity=progress());
+
+try{init()}catch(e){console.warn(e);body.classList.add('no3d');$('#c').remove()}
+
+function init(){
+const T=THREE,ren=new T.WebGLRenderer({canvas:$('#c'),alpha:true,antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,1.75));
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.1,100);cam.position.z=10;
+const H=2*10*Math.tan(Math.PI/8);let W=H;
+scene.add(new T.HemisphereLight(0xfffaf4,0xd58ba3,.85));
+const sun=new T.DirectionalLight(0xffffff,.45);sun.position.set(3,5,6);scene.add(sun);
+/* painted studio used for reflections */
+const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new T.CanvasTexture(c)};
+const envTex=cv(512,256,g=>{
+  const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#fff');gr.addColorStop(.5,'#e59ab5');gr.addColorStop(1,'#4d2440');g.fillStyle=gr;g.fillRect(0,0,512,256);
+  for(let i=0;i<60;i++){g.fillStyle=['#fff','#ffd9e6','#f7e2b5','#6d3457'][i%4];g.fillRect(R()*512,R()*220,6+R()*20,6+R()*24)}
+});
+envTex.mapping=T.EquirectangularReflectionMapping;
+const env=new T.PMREMGenerator(ren).fromEquirectangular(envTex).texture;
+const mat=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.55,side:T.DoubleSide,...o});
+const satin=mat(0xf2a9c0,{roughness:.3,metalness:.25,envMap:env}),pearl=mat(0xfff4ee,{roughness:.12,metalness:.45,envMap:env});
+const mesh=(g,m,parent,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o};
+const poly=(pts)=>{const s=new T.Shape();pts.forEach((p,i)=>s[i?'lineTo':'moveTo'](p[0],p[1]));return new T.ShapeGeometry(s)};
+const sphere=new T.SphereGeometry(1,20,14);
+const heartShape=new T.Shape();heartShape.moveTo(0,-1);heartShape.bezierCurveTo(-1.8,.2,-.8,1.5,0,.5);heartShape.bezierCurveTo(.8,1.5,1.8,.2,0,-1);
+const heartGeo=new T.ExtrudeGeometry(heartShape,{depth:.2,bevelThickness:.25,bevelSize:.2,bevelSegments:4});
+
+function bow(){
+  const g=new T.Group(),loop=new T.TorusGeometry(.3,.09,10,32);
+  [-1,1].forEach(s=>{
+    const l=mesh(loop,satin,g,s*.33,.04);l.scale.set(1.15,.7,.6);l.rotation.z=s*.3;
+    const tail=mesh(poly([[-.09,0],[.09,0],[.18,-.75],[0,-.63],[-.16,-.75]]),satin,g,s*.14,-.04,-.03);tail.rotation.z=s*.35;
+  });
+  mesh(sphere,satin,g).scale.set(.14,.15,.12);return g;
+}
+function rose(color){
+  const g=new T.Group(),m=mat(color,{roughness:.7});
+  for(let ring=0;ring<4;ring++){
+    const n=3+ring,r=.13+ring*.11;
+    for(let i=0;i<n;i++){
+      const petal=new T.Group();petal.rotation.z=i/n*6.283+ring*.6;g.add(petal);
+      const p=mesh(new T.SphereGeometry(r+.08,14,8,0,2.2,.7,1.2),m,petal,0,r*.25,-ring*.07);p.rotation.x=1.57;p.rotation.y=-.5;
+    }
+  }
+  mesh(sphere,m,g).scale.setScalar(.12);return g;
+}
+function butterfly(){
+  const g=new T.Group(),m=mat(0xf7b6cc,{transparent:true,opacity:.9,metalness:.3,envMap:env});
+  g.wings=[-1,1].map(s=>{const w=new T.Group();g.add(w);
+    mesh(new T.CircleGeometry(.24,20),m,w,s*.23,.12).scale.y=1.2;
+    mesh(new T.CircleGeometry(.16,20),m,w,s*.16,-.17);return w});
+  mesh(sphere,mat(0x8d4a63),g).scale.set(.035,.25,.035);return g;
+}
+/* envelope */
+const envl=new T.Group();scene.add(envl);
+const paper=mat(0xfff0df),paper2=mat(0xfbe5d3),paper3=mat(0xf8dfcf);
+mesh(new T.PlaneGeometry(4,2.6),paper3,envl,0,0,-.04);
+const cardTex=cv(720,460,g=>{
+  g.fillStyle='#fffaf5';g.fillRect(0,0,720,460);g.strokeStyle='#c9a46a';g.lineWidth=4;g.strokeRect(24,24,672,412);
+  g.fillStyle='#b95579';g.textAlign='center';g.font='80px "Great Vibes",cursive';g.fillText('You’re invited!',360,150);g.font='44px Jost,sans-serif';g.fillText('RIII’S BIRTHDAY',360,240);
+});
+const card=mesh(new T.PlaneGeometry(3.6,2.3),new T.MeshBasicMaterial({map:cardTex}),envl,0,0,0);
+mesh(poly([[-2,1.3],[0,-.15],[-2,-1.3]]),paper,envl,0,0,.04);
+mesh(poly([[2,1.3],[0,-.15],[2,-1.3]]),paper,envl,0,0,.04);
+mesh(poly([[-2,-1.3],[0,.15],[2,-1.3]]),paper2,envl,0,0,.06);
+const flap=new T.Group();flap.position.set(0,1.3,.1);envl.add(flap);
+mesh(poly([[-2,0],[2,0],[0,-1.5]]),paper2,flap);
+const seal=mesh(new T.CylinderGeometry(.34,.37,.12,28),mat(0xc25a7c,{roughness:.3,metalness:.3,envMap:env}),flap,0,-1.35,.07);seal.rotation.x=1.57;
+const rTex=cv(128,128,g=>{g.fillStyle='#ffe9d8';g.textAlign='center';g.textBaseline='middle';g.font='92px "Great Vibes",cursive';g.fillText('R',64,68)});
+mesh(new T.PlaneGeometry(.55,.55),new T.MeshBasicMaterial({map:rTex,transparent:true}),flap,0,-1.35,.14);
+const b=bow();b.position.set(0,-.65,.2);envl.add(b);
+if(document.fonts)document.fonts.load('80px "Great Vibes"').then(()=>{[cardTex,rTex].forEach(t=>{const c=t.image,g=c.getContext('2d');if(t===rTex){g.clearRect(0,0,128,128);g.fillText('R',64,68)}else{g.font='80px "Great Vibes"';g.fillStyle='#fffaf5';g.fillRect(40,60,640,120);g.fillStyle='#b95579';g.fillText('You’re invited!',360,150)}t.needsUpdate=true})});
+
+let fit=1,lift=0;
+const state={y:0,s:1};
+openScene=done=>{
+  if(calm){state.y=-H;return done()}
+  tw(flap.rotation,{x:-Math.PI},1.1);
+  setTimeout(()=>flap.position.z=-.02,600);
+  tw(card.position,{y:1.6},1.2,1);
+  tw(card.position,{z:.6},.6,2.2);tw(card.position,{y:.2},.8,2.2);tw(card.scale,{x:1.12,y:1.12},.8,2.2);
+  tw(state,{y:-H,s:.6},1.2,3.4);
+  setTimeout(done,3700);
+};
+const ray=new T.Raycaster();
+addEventListener('click',e=>{if(opened||e.target.closest('button'))return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);if(ray.intersectObject(envl,true).length){burst(e.clientX,e.clientY);open()}});
+
+/* floating decorations */
+const floats=[];
+const makers=[()=>{const h=new T.Mesh(heartGeo,satin);h.scale.setScalar(.14);return h},
+  ()=>{const p=new T.Mesh(sphere,pearl);p.scale.setScalar(.08+R()*.12);return p},
+  ()=>{const r=rose(0xf3a6bd);r.scale.setScalar(.6);return r},
+  ()=>{const x=bow();x.scale.setScalar(.55);return x}];
+for(let i=0;i<30;i++){
+  const o=makers[i<10?0:i<22?1:i<26?2:3]();scene.add(o);
+  floats.push({o,x:(i%2?1:-1)*(.28+R()*.22),y:R()-.5,z:-4+R()*4.5,p:R()*6});
+}
+const flies=[0,1,2,3].map(i=>{const f=butterfly();scene.add(f);return f});
+const bouquets=[-1,1].map(s=>{
+  const g=new T.Group();scene.add(g);
+  const leaf=mat(0xb9c3a0);
+  for(let i=0;i<7;i++){const l=mesh(sphere,leaf,g,Math.cos(i)*.85,Math.sin(i)*.7,-.3);l.scale.set(.42,.17,.04);l.rotation.z=i}
+  [[0,0,1.1,0xee8fac],[.75,.35,.75,0xfbd0da],[-.3,-.7,.8,0xfff0e6],[-.7,.35,.55,0xf5aec3]].forEach(([x,y,k,c])=>{const r=rose(c);r.position.set(x,y,0);r.scale.setScalar(k);g.add(r)});
+  for(let i=0;i<9;i++)mesh(sphere,pearl,g,s*(.5-i*.16),-1-Math.sin(i/8*3.14)*.4,.1).scale.setScalar(.07);
+  g.side=s;return g;
+});
+/* sparkles */
+const n=350,pos=new Float32Array(n*3);for(let i=0;i<n*3;i+=3){pos[i]=(R()-.5)*22;pos[i+1]=(R()-.5)*10;pos[i+2]=-5+R()*6}
+const dot=cv(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,32,32)});
+const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));
+const glitter=new T.Points(pg,new T.PointsMaterial({map:dot,size:.13,transparent:true,depthWrite:false}));scene.add(glitter);
+/* disco ball */
+const disco=new T.Group(),ball=new T.Group();scene.add(disco);disco.add(ball);
+mesh(new T.SphereGeometry(.98,32,24),mat(0x6a5560,{metalness:.8,envMap:env}),ball);
+const tiles=new T.InstancedMesh(new T.PlaneGeometry(.115,.115),mat(0xffffff,{metalness:1,roughness:.08,envMap:env,envMapIntensity:1.4}),900),d=new T.Object3D(),col=new T.Color();
+let k=0;
+for(let a=1;a<24;a++){const phi=a/24*Math.PI,m=Math.max(1,Math.round(Math.sin(phi)*50));
+  for(let i=0;i<m&&k<900;i++){d.position.setFromSphericalCoords(1,phi,i/m*6.283);d.lookAt(d.position.x*2,d.position.y*2,d.position.z*2);d.updateMatrix();tiles.setMatrixAt(k,d.matrix);tiles.setColorAt(k++,col.setHSL(.92,.3*R(),.65+R()*.35))}}
+tiles.count=k;ball.add(tiles);
+mesh(new T.CylinderGeometry(.015,.015,8),pearl,disco,0,5);
+const spots=new T.Group();scene.add(spots);
+for(let i=0;i<70;i++){
+  const s=new T.Sprite(new T.SpriteMaterial({map:dot,color:[0xffffff,0xff9fc4,0xffe1a8,0xd9b3ff][i%4],transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
+  const a=R()*6.283,r=2+R()*8;s.position.set(Math.cos(a)*r,(R()-.5)*9,Math.sin(a)*3-3);s.scale.setScalar(.3+R()*.8);spots.add(s);
+}
+function size(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();W=H*cam.aspect;fit=Math.min(1,W/4.6,H/6)}
+addEventListener('resize',size);size();
+let px=0,py=0;
+ren.setAnimationLoop(ms=>{
+  const t=calm?0:ms/1000,p=progress();
+  if(!calm){px+=(mx-px)*.04;py+=(my-py)*.04}
+  cam.position.x=px*.5;cam.position.y=-py*.35;cam.lookAt(0,0,0);
+  envl.visible=state.y>-H+.1;envl.scale.setScalar(fit*state.s);
+  envl.position.y=state.y+Math.sin(t*1.3)*.1;envl.rotation.set(py*.12,px*.25+Math.sin(t*.6)*.07,0);
+  floats.forEach(f=>{const depth=1-f.z/10;f.o.position.set(f.x*W*depth+Math.sin(t*.4+f.p)*.2,f.y*H*depth+Math.sin(t*.7+f.p)*.3,f.z);f.o.rotation.set(Math.sin(t*.5+f.p)*.4,Math.sin(t*.6+f.p)*.8,Math.sin(f.p)*.4)});
+  flies.forEach((f,i)=>{const a=t*.25+i*1.7;f.position.set(Math.cos(a)*W*.4,Math.sin(a*1.7+i)*H*.33,Math.sin(a)*1.2);f.scale.setScalar(.7);f.rotation.z=Math.sin(a)*.4;f.wings.forEach((w,j)=>w.rotation.y=(j?-1:1)*Math.sin(t*9+i)*.9)});
+  bouquets.forEach(g=>{g.visible=body.classList.contains('open')&&p<.9;g.position.set(g.side*W*.43,g.side*-H*.35+p*H,.3);g.scale.setScalar(Math.min(1,W/9+.2));g.rotation.set(py*.2,px*.3,Math.sin(t*.5)*.08)});
+  glitter.rotation.y=Math.sin(t*.1)*.2;glitter.material.size=.12+Math.sin(t*3)*.03;
+  const rad=Math.min(H*.17,W*.3);
+  disco.visible=p>0;disco.scale.setScalar(rad);disco.position.y=H/2+rad*1.2-p*(H*.27+rad*1.2);
+  ball.rotation.y=t*.5+px;ball.rotation.x=py*.25;
+  spots.rotation.y=t*.25+px*1.2;spots.rotation.x=py*.3;
+  spots.children.forEach((s,i)=>s.material.opacity=p*(.45+.4*Math.sin(t*3+i)));
+  ren.render(scene,cam);
+});
+}
+</script>
+</body></html>
